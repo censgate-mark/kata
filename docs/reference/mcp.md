@@ -1,7 +1,7 @@
 ---
 title: Model Context Protocol server
 description: Configure Kata's MCP server and use its typed issue, administration, and event tools.
-last_edited: 2026-12-14
+last_edited: 2026-12-16
 ---
 
 # Model Context Protocol server
@@ -425,6 +425,12 @@ require startup flags and fall outside these default catalogs.
 `kata_connector_field_unmap`, and `kata_bridge_bind` require the `--all`
 daemon-wide scope. The remaining bridge tools work on already-bound issues
 inside the startup project scope.
+
+On `main`, pass a positive `revision` from `kata_status` or `kata_show` to
+`kata_assign` to set the owner only if the issue still has that revision.
+If the issue changed since you read it, the assignment fails without changing
+the owner or recording an assignment event. Read the issue again before deciding
+whether to retry. Omit `revision` to assign without this guard.
 
 `kata_inbox` lists open issues that carry a request for one recipient's
 attention, the same requests `kata inbox` shows, and never clears them. It
