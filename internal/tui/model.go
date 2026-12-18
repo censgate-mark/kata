@@ -12,6 +12,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"go.kenn.io/kata/internal/db"
 	"go.kenn.io/kata/internal/uid"
 	"go.kenn.io/kit/tui/splitlayout"
 )
@@ -927,6 +928,14 @@ func (m Model) routeTopLevel(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 		return m.cronStatsLoaded(msg), nil, true
 	case cronRuntimesMsg:
 		return m.cronRuntimesLoaded(msg), nil, true
+	case cronTranscriptMsg:
+		return m.cronTranscriptLoaded(msg), nil, true
+	case cronTranscriptOpenedMsg:
+		if msg.err == nil {
+			return m, nil, true
+		}
+		next, cmd := m.undoNotice("Could not open AgentsView: "+msg.err.Error(), toastError)
+		return next, cmd, true
 	case workflowOpenedMsg:
 		next, cmd := m.workflowOpened(msg)
 		return next, cmd, true
@@ -2298,7 +2307,7 @@ func (m Model) commitFormInput(kind inputKind) (Model, tea.Cmd) {
 		if rawBuf != m.input.target.submittedBody || m.input.target.replyKind != m.input.target.submittedKind {
 			m.input.target.forceReply = false
 		}
-		if (m.input.target.replyKind == "confirm" || m.input.target.replyKind == "refute") && utf8.RuneCountInString(strings.Join(strings.Fields(rawBuf), " ")) < 40 {
+		if (m.input.target.replyKind == "confirm" || m.input.target.replyKind == "refute") && !db.VerdictBodyQualifies(rawBuf) {
 			m.input.err = "Confirm and refute replies need at least 40 characters of evidence"
 			return m, nil
 		}
@@ -2961,6 +2970,10 @@ func cacheKeysEqual(a, b cacheKey) bool {
 // it doesn't replace or short-circuit the list/detail refetch above.
 func (m Model) handleEventReceived(msg eventReceivedMsg) (tea.Model, tea.Cmd) {
 	m = m.invalidateCronAction(msg)
+	switch msg.eventType {
+	case "issue.closed", "issue.reopened", "issue.soft_deleted", "issue.restored", "issue.moved":
+		m = m.cronIssueCloseChanged(msg.issueUID)
+	}
 	cmds := []tea.Cmd{m.waitForSSE()}
 	if m.eventAffectsView(msg) {
 		// Count cron events even before the first load lands, so a change
@@ -3284,6 +3297,7 @@ func (m Model) handleResetRequired(_ resetRequiredMsg) (tea.Model, tea.Cmd) {
 	m = m.invalidateCronAction(eventReceivedMsg{eventType: "sync.reset_required"})
 	m.cron.runEvents++
 	m.cron.events++
+	m.cron.closeEvents++
 	m.invalidateCronParentCache()
 	m.cache.drop()
 	m.pendingRefetch = false

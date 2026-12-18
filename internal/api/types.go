@@ -386,15 +386,16 @@ type AliasInput struct {
 //
 // Two modes:
 //
-// Exactly one of start_path or name must be set.
+// Supply start_path, name, or alias metadata. A local alias without name needs name_candidates.
 type InitProjectRequest struct {
 	Body struct {
-		StartPath string      `json:"start_path,omitempty" doc:"absolute path on the daemon's filesystem; omit for path-free init"`
-		Name      string      `json:"name,omitempty" doc:"project name; when start_path is empty it may be omitted only if a git alias is supplied"`
-		Replace   bool        `json:"replace,omitempty,omitzero"`
-		Reassign  bool        `json:"reassign,omitempty,omitzero"`
-		Alias     *AliasInput `json:"alias,omitempty" doc:"client-derived alias metadata; only honored when start_path is empty"`
-		Actor     string      `json:"actor,omitempty"`
+		StartPath      string      `json:"start_path,omitempty" doc:"absolute path on the daemon's filesystem; omit for path-free init"`
+		Name           string      `json:"name,omitempty" doc:"project name; when start_path is empty it may be omitted only if alias metadata is supplied"`
+		Replace        bool        `json:"replace,omitempty,omitzero"`
+		Reassign       bool        `json:"reassign,omitempty,omitzero"`
+		Alias          *AliasInput `json:"alias,omitempty" doc:"client-derived alias metadata; only honored when start_path is empty"`
+		NameCandidates []string    `json:"name_candidates,omitempty" doc:"client-derived project names for a local alias, shortest first; path-free init without name takes the first available one"`
+		Actor          string      `json:"actor,omitempty"`
 	}
 }
 
@@ -856,6 +857,7 @@ type ShowIssueResponse struct {
 // this component as "ShowIssueResponseBody", so renaming the Go type renames
 // the published component and breaks every generated client.
 type ShowIssueResponseBody struct {
+	TimedClaimActor     string              `json:"timed_claim_actor,omitempty" doc:"Actor the hub assigns to a forwarded timed claim, when known."`
 	CloseEvidence       []RetainedEvidence  `json:"close_evidence,omitzero"`
 	CloseEventUID       string              `json:"close_event_uid,omitempty"`
 	Verification        *db.Verification    `json:"verification,omitempty"`
